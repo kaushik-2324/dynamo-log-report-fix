@@ -311,15 +311,25 @@ def read_csv_headers(file_path: str) -> Optional[Set[str]]:
     Read and return the headers of a CSV file as a set.
 
     :param file_path: Path to the CSV file.
-    :return: Set of header names or None if reading fails.
+    :return: Set of header names, or None when the file has no usable header line.
+    :raises OpticsError: E0501 when the file cannot be opened or is not UTF-8 text.
     """
     try:
         with open(file_path, "r", encoding="utf-8-sig") as f:
             header = f.readline().strip().split(",")
             return {h.strip().lower() for h in header}
-    except (OSError, UnicodeDecodeError) as e:
-        internal_logger.exception(f"Error reading {file_path}: {e}")
-        return None
+    except UnicodeDecodeError as e:
+        raise OpticsError(
+            Code.E0501,
+            message=f"{file_path}: cannot read CSV as UTF-8. Save the file as UTF-8, then re-run.",
+            cause=e,
+        ) from e
+    except OSError as e:
+        raise OpticsError(
+            Code.E0501,
+            message=f"{file_path}: cannot read CSV ({e})",
+            cause=e,
+        ) from e
 
 
 def validate_required_files(
